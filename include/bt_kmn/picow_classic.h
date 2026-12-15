@@ -2,6 +2,7 @@
 
 typedef struct {
   const char *serviceName;
+  const char *pin;
 } bt_kmn_picow_classic_config_t;
 
 void bt_kmn_picow_classic_setup(bt_kmn_picow_classic_config_t config);

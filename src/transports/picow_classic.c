@@ -2,15 +2,18 @@
 #include "command_dispatcher.h"
 #include "command_reader.h"
 #include "logger.h"
-#include "tx_buffer.h"
 #include "pico/cyw43_arch.h"
+#include "tx_buffer.h"
 #include <btstack.h>
+#include <gap.h>
 #include <pico/types.h>
 
 #include <stdio.h>
 #include <string.h>
 
 #define RFCOMM_SERVER_CHANNEL 1
+
+static bt_kmn_picow_classic_config_t _config;
 
 static uint16_t rfcomm_channel_id;
 static uint16_t rfcomm_mtu;
@@ -90,33 +93,15 @@ static void packet_handler(
 ) {
   UNUSED(channel);
 
-  /* LISTING_PAUSE */
   bd_addr_t event_addr;
   uint8_t rfcomm_channel_nr;
 
   switch (packet_type) {
   case HCI_EVENT_PACKET:
     switch (hci_event_packet_get_type(packet)) {
-      /* LISTING_RESUME */
     case HCI_EVENT_PIN_CODE_REQUEST:
-      // inform about legacy pairing with pin code - should only happen before
-      // Core v2.1
-      printf(
-          "Pin code request for Legacy Pairing received -> abort pairing'\n"
-      );
       hci_event_pin_code_request_get_bd_addr(packet, event_addr);
-      gap_pin_code_negative(event_addr);
-      break;
-
-    case HCI_EVENT_USER_CONFIRMATION_REQUEST:
-      // ssp: inform about user confirmation request
-      // printf(
-      //    "SSP User Confirmation Request with numeric value '%06"PRIu32"'\n",
-      //    little_endian_read_32(packet, 8)
-      //);
-      printf("Accepting Pairing - TODO: require actual user action\n");
-      hci_event_user_confirmation_request_get_bd_addr(packet, event_addr);
-      gap_ssp_confirmation_response(event_addr);
+      gap_pin_code_response(event_addr, _config.pin);
       break;
 
     case RFCOMM_EVENT_INCOMING_CONNECTION:
@@ -153,13 +138,15 @@ static void packet_handler(
       break;
 
     case RFCOMM_EVENT_CAN_SEND_NOW:
-      if (rfcomm_event_can_send_now_get_rfcomm_cid(packet) == rfcomm_channel_id) {
+      if (rfcomm_event_can_send_now_get_rfcomm_cid(packet) ==
+          rfcomm_channel_id) {
         handle_serial_output();
       }
       break;
 
     case RFCOMM_EVENT_CHANNEL_CLOSED:
-      if (rfcomm_event_channel_closed_get_rfcomm_cid(packet) == rfcomm_channel_id) {
+      if (rfcomm_event_channel_closed_get_rfcomm_cid(packet) ==
+          rfcomm_channel_id) {
         command_reader_reset();
         bt_tx_buffer_reset(&output_buffer);
         send_event_pending = false;
@@ -184,6 +171,8 @@ static void packet_handler(
 }
 
 void bt_kmn_picow_classic_setup(bt_kmn_picow_classic_config_t config) {
+  _config = config;
+
   cyw43_arch_init();
   command_reader_reset();
   bt_tx_buffer_reset(&output_buffer);
@@ -196,6 +185,8 @@ void bt_kmn_picow_classic_setup(bt_kmn_picow_classic_config_t config) {
 
   hci_event_callback_registration.callback = &packet_handler;
   hci_add_event_handler(&hci_event_callback_registration);
+
+  gap_set_security_level(LEVEL_2);
 
   l2cap_init();
 
@@ -211,9 +202,10 @@ void bt_kmn_picow_classic_setup(bt_kmn_picow_classic_config_t config) {
   btstack_assert(de_get_len(spp_service_buffer) <= sizeof(spp_service_buffer));
   sdp_register_service(spp_service_buffer);
 
+  gap_set_local_name(_config.serviceName);
   gap_discoverable_control(1);
-  gap_ssp_set_io_capability(SSP_IO_CAPABILITY_DISPLAY_YES_NO);
-  gap_set_local_name(config.serviceName);
+  gap_set_bondable_mode(1);
+  gap_ssp_set_enable(0);
 
   hci_power_control(HCI_POWER_ON);
 };

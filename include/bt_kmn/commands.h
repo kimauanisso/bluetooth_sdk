@@ -29,6 +29,7 @@ typedef struct bt_command {
 #define BT_COMMAND_REGISTER(command_id, command_handler, param_type, member)\
   __attribute__((used))                                                       \
   __attribute__((section("BT_COMMANDS")))                                     \
+  __attribute__((aligned(__alignof__(bt_command_t))))                         \
   static const bt_command_t CONCAT(__bt_command_, command_id) = {           \
       .id= #command_id,                                               \
       .type = param_type,                                                     \

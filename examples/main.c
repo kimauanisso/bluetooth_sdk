@@ -1,3 +1,4 @@
+// Initializes the Bluetooth UART and polls for commands registered by modules.
 #include "hardware/gpio.h"
 #include "pico/time.h"
 
@@ -20,8 +21,7 @@ int main() {
   Bluetooth_Setup(btConfig);
 
   while (true) {
-
-    Bluetooth_SendMessage("Hello World!\n");
+    Bluetooth_ReadMessage();
   }
   return 0;
 }

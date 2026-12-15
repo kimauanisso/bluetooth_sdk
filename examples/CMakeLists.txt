@@ -20,7 +20,8 @@ pico_sdk_init()
 add_subdirectory(.. bt_kmn)
 
 add_executable(bt_kmn_example
-    example.c
+    main.c
+    led_commands.c
 )
 
 target_link_libraries(bt_kmn_example PRIVATE bt_kmn)

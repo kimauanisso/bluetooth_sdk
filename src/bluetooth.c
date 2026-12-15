@@ -41,7 +41,7 @@ void Bluetooth_SendMessage(const char *message) {
 void Bluetooth_ReadMessage() {
   int count = 0;
   if (uart_is_readable(_config.uart)) {
-    while (count < MAX_COMMAND_SIZE) {
+    while (count < MAX_COMMAND_SIZE - 1) {
       uint8_t ch = uart_getc(_config.uart);
       if (ch == '\0' || ch == '\r' || ch == '\n')
         break;

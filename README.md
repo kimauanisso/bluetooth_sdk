@@ -379,6 +379,20 @@ Commands and parameters are separated by `=` by default. To change:
 
 ## 🧪 Testing
 
+### Build the example firmware
+
+The library's root `CMakeLists.txt` is intended to be included by a Pico SDK
+project. To build the standalone example firmware, configure the `examples` directory
+and provide the path to your Pico SDK:
+
+```bash
+cmake -S examples -B build/example -DPICO_SDK_PATH=/path/to/pico-sdk
+cmake --build build/example
+```
+
+The resulting `bt_kmn_example.uf2` runs `examples/example.c`.
+It sends messages over UART; it does not currently test command reception.
+
 ### Serial Terminal Test
 
 Use any serial terminal to test commands:

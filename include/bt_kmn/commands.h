@@ -4,12 +4,12 @@
 extern "C" {
 #endif
 
-typedef void (*CommandMethod)(const char *params);
+typedef void (*bt_command_handler_t)(const char *params);
 
-typedef struct Command {
+typedef struct bt_command {
   char *command;
-  CommandMethod method;
-} Command;
+  bt_command_handler_t method;
+} bt_command_t;
 
 #define CONCAT(a, b) a##b
 
@@ -17,7 +17,7 @@ typedef struct Command {
 #define BT_COMMAND(command_name, command_method)                  \
   __attribute__((used))                                           \
   __attribute__((section("BT_COMMANDS")))                         \
-  static const Command CONCAT(__bt_command_, command_name) = {    \
+  static const bt_command_t CONCAT(__bt_command_, command_name) = { \
       .command = #command_name,                                   \
       .method = command_method                                    \
   };
@@ -28,7 +28,7 @@ typedef struct Command {
   void command_name(const char *params)
 // clang-format on
 
-void __run_command(char bt_input[]);
+void bt_run_command(char bt_input[]);
 
 #ifdef __cplusplus
 }

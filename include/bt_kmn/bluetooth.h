@@ -6,18 +6,18 @@
 extern "C" {
 #endif
 
-typedef struct BluetoothConfig {
+typedef struct bluetooth_config {
   uart_inst_t *uart;
   uint baudrate;
   uint rx_pin;
   uint tx_pin;
-} BluetoothConfig;
+} bluetooth_config_t;
 
-void Bluetooth_Setup(BluetoothConfig config);
-void Bluetooth_AtCommand(const char *command);
+void bluetooth_setup(bluetooth_config_t config);
+void bluetooth_at_command(const char *command);
 
-void Bluetooth_SendMessage(const char *message);
-void Bluetooth_ReadMessage();
+void bluetooth_send_message(const char *message);
+void bluetooth_read_message(void);
 
 #ifdef __cplusplus
 }

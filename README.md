@@ -26,30 +26,30 @@ not provide its own copy.
 
 static void ping(const char *params) {
     (void)params;
-    Bluetooth_SendMessage("PONG\n");
+    bluetooth_send_message("PONG\n");
 }
 
 BT_COMMAND(PING, ping)
 
 int main(void) {
-    BluetoothConfig config = {
+    bluetooth_config_t config = {
         .uart = uart0,
         .baudrate = 9600,
         .rx_pin = 13,
         .tx_pin = 12,
     };
 
-    Bluetooth_Setup(config);
+    bluetooth_setup(config);
 
     while (true) {
-        Bluetooth_ReadMessage();
+        bluetooth_read_message();
     }
 }
 ```
 
 Send `PING\n` through the Bluetooth module to invoke the handler.
-`Bluetooth_SendMessage()` writes to the configured UART, and
-`Bluetooth_AtCommand()` sends an AT command followed by `\r\n`. AT command
+`bluetooth_send_message()` writes to the configured UART, and
+`bluetooth_at_command()` sends an AT command followed by `\r\n`. AT command
 syntax and setup mode depend on the module.
 
 ## Command format
@@ -61,9 +61,10 @@ syntax and setup mode depend on the module.
 The parser splits on `=` using `strtok()`: additional `=` characters are not
 preserved in the parameter string, and empty parameters are treated as absent.
 
-Reception may block after the first byte while waiting for the rest of a message.
-The receive buffer is 128 bytes; keep message content below 128 bytes. Handlers
-run synchronously during `Bluetooth_ReadMessage()`.
+Reception accumulates available bytes without waiting for the rest of a message.
+The receive buffer accepts up to 127 characters; longer messages are discarded.
+Handlers run synchronously during `bluetooth_read_message()` and, like message
+transmission, may block.
 
 ## Command registration
 

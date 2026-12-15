@@ -2,8 +2,8 @@
 #include <stdio.h>
 #include <string.h>
 
-extern const Command __start_BT_COMMANDS[];
-extern const Command __stop_BT_COMMANDS[];
+extern const bt_command_t __start_BT_COMMANDS[];
+extern const bt_command_t __stop_BT_COMMANDS[];
 
 #define COMMAND_DELIMITER "="
 
@@ -12,8 +12,8 @@ void parse_command(char *bt_input, char **bt_command, char **bt_params) {
   *bt_params = strtok(NULL, COMMAND_DELIMITER);
 }
 
-CommandMethod get_command(const char *command) {
-  const Command *cmd = __start_BT_COMMANDS;
+bt_command_handler_t get_command(const char *command) {
+  const bt_command_t *cmd = __start_BT_COMMANDS;
   while (cmd < __stop_BT_COMMANDS) {
     if (strcmp(cmd->command, command) == 0) {
       return cmd->method;
@@ -23,11 +23,11 @@ CommandMethod get_command(const char *command) {
   return NULL;
 }
 
-void __run_command(char bt_input[]) {
+void bt_run_command(char bt_input[]) {
   char *command, *params;
   parse_command(bt_input, &command, &params);
 
-  CommandMethod method = get_command(command);
+  bt_command_handler_t method = get_command(command);
   if (method == NULL) {
     printf("Command not found\n");
     return;

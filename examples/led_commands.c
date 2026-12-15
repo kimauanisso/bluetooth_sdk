@@ -2,12 +2,15 @@
 #include "bt_kmn/commands.h"
 #include "hardware/gpio.h"
 
-BT_COMMAND_DEFINE(LED_ON) {
+static void led_on(const char *params) {
   (void)params;
   gpio_put(PICO_DEFAULT_LED_PIN, 1);
 }
 
-BT_COMMAND_DEFINE(LED_OFF) {
+static void led_off(const char *params) {
   (void)params;
   gpio_put(PICO_DEFAULT_LED_PIN, 0);
 }
+
+BT_COMMAND(LED_ON, led_on)
+BT_COMMAND(LED_OFF, led_off)

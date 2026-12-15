@@ -4,8 +4,11 @@ on:
   pull_request:
   push:
     paths:
-      - "src/**"
-      - "include/**"
+      - "**/*.h"
+      - "**/*.c"
+      - ".clang-format"
+      - ".github/workflows/clang-format.yml"
+  workflow_dispatch:
 
 jobs:
   check-formatting:
@@ -19,15 +22,9 @@ jobs:
       - name: Install clang-format
         run: |
           sudo apt-get update
-          sudo apt-get install -y wget gnupg
-          wget https://apt.llvm.org/llvm.sh
-          chmod +x llvm.sh
-          sudo ./llvm.sh 20
-          sudo apt-get install -y clang-format-20
+          sudo apt-get install -y clang-format
 
       - name: Check file formatting
         run: |
-          FILES=$(find ./src -name '*.c' -o -name '*.h' -o -name '*.cpp' -o -name '*.hpp')
-          echo "Checking file:"
-          echo "$FILES"
-          clang-format-20 --dry-run --Werror $FILES
+          git ls-files -z -- '*.c' '*.h' '*.cpp' '*.hpp' |
+            xargs -0 -r clang-format --dry-run --Werror

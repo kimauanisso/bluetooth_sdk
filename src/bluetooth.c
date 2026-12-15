@@ -8,7 +8,7 @@
 #include "stdbool.h"
 
 #define MAX_COMMAND_SIZE 128
-uint8_t bt_buffer[MAX_COMMAND_SIZE];
+char bt_buffer[MAX_COMMAND_SIZE];
 
 static BluetoothConfig _config;
 

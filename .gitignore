@@ -2,3 +2,5 @@
 .vscode/
 build/
 compile_commands.json
+/pico-sdk/
+/pico_sdk_import.cmake

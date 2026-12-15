@@ -1,7 +1,7 @@
 #include "command_dispatcher.h"
 #include "bt_kmn/commands.h"
+#include "logger.h"
 #include <stdbool.h>
-#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -50,51 +50,54 @@ static const bt_command_t *get_command(const char *id) {
   return NULL;
 }
 
-static void dispatch_none_cmd(bt_command_t command, const char *param) {
+static bool dispatch_none_cmd(bt_command_t command, const char *param) {
   // void commands should not have params
   if (param != NULL) {
-    // TODO: Error message
-    return;
+    bt_log_error("Command does not accept parameters.");
+    return false;
   }
   command.handler.none();
+  return true;
 }
 
-static void dispatch_int_cmd(bt_command_t command, const char *param) {
+static bool dispatch_int_cmd(bt_command_t command, const char *param) {
   if (param == NULL) {
-    // TODO: Error message
-    return;
+    bt_log_error("Missing integer parameter.");
+    return false;
   }
 
   char *endPtr;
   int val = strtol(param, &endPtr, 10);
   if (endPtr == param || *endPtr != '\0') {
-    // TODO: Parsing error message
-    return;
+    bt_log_error("Invalid integer parameter.");
+    return false;
   }
 
   command.handler.integer(val);
+  return true;
 }
 
-static void dispatch_float_cmd(bt_command_t command, const char *param) {
+static bool dispatch_float_cmd(bt_command_t command, const char *param) {
   if (param == NULL) {
-    // TODO: Error message
-    return;
+    bt_log_error("Missing float parameter.");
+    return false;
   }
 
   char *endPtr;
   float val = strtof(param, &endPtr);
   if (endPtr == param || *endPtr != '\0') {
-    // TODO: Parsing error message
-    return;
+    bt_log_error("Invalid float parameter.");
+    return false;
   }
 
   command.handler.floating(val);
+  return true;
 }
 
-static void dispatch_bool_cmd(bt_command_t command, const char *param) {
+static bool dispatch_bool_cmd(bt_command_t command, const char *param) {
   if (param == NULL) {
-    // TODO: Error message
-    return;
+    bt_log_error("Missing boolean parameter.");
+    return false;
   }
 
   if (strcmp(param, "true") == 0) {
@@ -102,48 +105,49 @@ static void dispatch_bool_cmd(bt_command_t command, const char *param) {
   } else if (strcmp(param, "false") == 0) {
     command.handler.boolean(false);
   } else {
-    // TODO: Parsing error message
+    bt_log_error("Invalid boolean parameter.");
+    return false;
   }
+  return true;
 }
 
-static void dispatch_string_cmd(bt_command_t command, const char *param) {
+static bool dispatch_string_cmd(bt_command_t command, const char *param) {
   if (param == NULL) {
-    // TODO: Error message
-    return;
+    bt_log_error("Missing string parameter.");
+    return false;
   }
 
   command.handler.string(param);
+  return true;
 }
 
-void bt_run_command(char bt_input[]) {
+bool bt_run_command(char bt_input[]) {
   command_ctx_t ctx = parse_command(bt_input);
 
   // Cancel dispatching on empty command id
   if (ctx.command == NULL) {
-    return;
+    bt_log_error("Invalid command.");
+    return false;
   }
 
   const bt_command_t *command = get_command(ctx.command);
   if (command == NULL) {
-    printf("Command not found\n");
-    return;
+    bt_log_error("Command not found.");
+    return false;
   }
 
   switch (command->type) {
   case BT_PARAM_NONE:
-    dispatch_none_cmd(*command, ctx.param);
-    break;
+    return dispatch_none_cmd(*command, ctx.param);
   case BT_PARAM_INT:
-    dispatch_int_cmd(*command, ctx.param);
-    break;
+    return dispatch_int_cmd(*command, ctx.param);
   case BT_PARAM_FLOAT:
-    dispatch_float_cmd(*command, ctx.param);
-    break;
+    return dispatch_float_cmd(*command, ctx.param);
   case BT_PARAM_BOOL:
-    dispatch_bool_cmd(*command, ctx.param);
-    break;
+    return dispatch_bool_cmd(*command, ctx.param);
   case BT_PARAM_STRING:
-    dispatch_string_cmd(*command, ctx.param);
-    break;
+    return dispatch_string_cmd(*command, ctx.param);
   }
+  bt_log_error("Unsupported command type.");
+  return false;
 }

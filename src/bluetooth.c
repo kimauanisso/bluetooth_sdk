@@ -1,6 +1,7 @@
 #include "bt_kmn/bluetooth.h"
 #include "command_dispatcher.h"
 #include "command_reader.h"
+#include "logger.h"
 
 #include "hardware/gpio.h"
 #include "hardware/uart.h"
@@ -35,8 +36,11 @@ void bluetooth_read_message(void) {
     char *command = command_reader_feed(ch);
 
     if (command != NULL) {
-      bluetooth_send_message("Running command...\n");
-      bt_run_command(command);
+      bt_log("Running command...");
+      bool success = bt_run_command(command);
+      if (success) {
+        bt_log("Command completed.");
+      }
     }
   }
 }

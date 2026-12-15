@@ -3,6 +3,9 @@
 
 #include <string.h>
 
+// The dispatcher is tested without the Bluetooth transport.
+void bt_log_error(const char *message) { (void)message; }
+
 void dispatch(const char *input) {
   // The dispatcher modifies the input, so provide a writable copy.
   char buffer[128];

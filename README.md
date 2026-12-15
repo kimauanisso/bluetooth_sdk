@@ -66,6 +66,10 @@ The receive buffer accepts up to 127 characters; longer messages are discarded.
 Handlers run synchronously during `bluetooth_read_message()` and, like message
 transmission, may block.
 
+The Bluetooth connection also receives `[BT]` messages when dispatch starts and
+when a handler returns successfully. Invalid commands or parameters produce an
+`[ERROR]` message instead of a completion message.
+
 ## Command registration
 
 `BT_COMMAND(name, handler)` declares a static entry in the `BT_COMMANDS`

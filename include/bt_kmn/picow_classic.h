@@ -1,0 +1,11 @@
+#pragma once
+
+typedef struct {
+  const char *serviceName;
+} bt_kmn_picow_classic_config_t;
+
+void bt_kmn_picow_classic_setup(bt_kmn_picow_classic_config_t config);
+
+// Call from the BTstack execution context. Messages are copied into a bounded
+// queue and discarded if disconnected or if the entire message does not fit.
+void bt_kmn_picow_classic_send(const char *message);

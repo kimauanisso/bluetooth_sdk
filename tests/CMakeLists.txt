@@ -14,6 +14,12 @@ foreach(case valid empty overflow reset)
     add_test(NAME command_reader_${case} COMMAND test_command_reader ${case})
 endforeach()
 
+add_executable(test_tx_buffer
+    test_tx_buffer.c
+    ../src/transports/tx_buffer.c
+)
+add_test(NAME tx_buffer COMMAND test_tx_buffer)
+
 add_executable(test_command_dispatcher
     dispatcher/dispatcher_test.c
     dispatcher/test_void_dispatcher.c

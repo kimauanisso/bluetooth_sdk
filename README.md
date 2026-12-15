@@ -17,6 +17,15 @@ target_link_libraries(my_firmware PRIVATE bt_kmn)
 The consuming project chooses and initializes the Pico SDK; this library does
 not provide its own copy.
 
+For `PICO_BOARD=pico_w`, a default BTstack configuration is provided in
+`include/bt_kmn/btstack_config.h`. To use your own, set
+`BT_KMN_BTSTACK_CONFIG_DIR` to a directory containing `btstack_config.h` before
+adding the library, or pass it as a CMake cache option:
+
+```bash
+cmake -S . -B build -DBT_KMN_BTSTACK_CONFIG_DIR=/path/to/config
+```
+
 ## Basic usage
 
 ```c

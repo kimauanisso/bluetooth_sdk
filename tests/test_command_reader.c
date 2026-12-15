@@ -1,30 +1,21 @@
 #include "../src/command_reader.h"
+#include "test_check.h"
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#define CHECK(condition)                                                       \
-  do {                                                                         \
-    if (!(condition)) {                                                        \
-      fprintf(                                                                 \
-          stderr, "%s:%d: check failed: %s\n", __FILE__, __LINE__, #condition  \
-      );                                                                       \
-      exit(EXIT_FAILURE);                                                      \
-    }                                                                          \
-  } while (0)
-
 // Feeding non-terminator bytes must never produce a command.
 static void feed_partial(const char *text) {
   while (*text != '\0') {
-    CHECK(command_reader_feed(*text++) == NULL);
+    CHECK(command_reader_feed(*text++) == NULL, "Unexpected complete command");
   }
 }
 
 static void expect_command(char terminator, const char *expected) {
   const char *command = command_reader_feed(terminator);
-  CHECK(command != NULL);
-  CHECK(strcmp(command, expected) == 0);
+  CHECK(command != NULL, "Expected a complete command");
+  CHECK(strcmp(command, expected) == 0, "Unexpected command content");
 }
 
 static void test_valid(void) {
@@ -38,7 +29,7 @@ static void test_valid(void) {
   // CRLF produces one command; NUL is also a supported terminator.
   feed_partial("SPEED=100");
   expect_command('\r', "SPEED=100");
-  CHECK(command_reader_feed('\n') == NULL);
+  CHECK(command_reader_feed('\n') == NULL, "LF after CR must be ignored");
   feed_partial("PING");
   expect_command('\0', "PING");
 
@@ -53,10 +44,10 @@ static void test_empty(void) {
   command_reader_reset();
 
   // Empty messages must not prevent a subsequent valid command.
-  CHECK(command_reader_feed('\n') == NULL);
-  CHECK(command_reader_feed('\r') == NULL);
-  CHECK(command_reader_feed('\0') == NULL);
-  CHECK(command_reader_feed('\n') == NULL);
+  CHECK(command_reader_feed('\n') == NULL, "Empty LF must be ignored");
+  CHECK(command_reader_feed('\r') == NULL, "Empty CR must be ignored");
+  CHECK(command_reader_feed('\0') == NULL, "Empty NUL must be ignored");
+  CHECK(command_reader_feed('\n') == NULL, "Repeated LF must be ignored");
   feed_partial("OK");
   expect_command('\n', "OK");
 }
@@ -65,19 +56,27 @@ static void test_overflow(void) {
   // Discard an oversized message through its terminator.
   command_reader_reset();
   for (size_t i = 0; i < COMMAND_READER_BUFFER_SIZE + 50; i++) {
-    CHECK(command_reader_feed('X') == NULL);
+    CHECK(
+        command_reader_feed('X') == NULL, "Overflow must not produce a command"
+    );
   }
-  CHECK(command_reader_feed('\n') == NULL);
+  CHECK(
+      command_reader_feed('\n') == NULL, "Overflowed command must be discarded"
+  );
   feed_partial("OK");
   expect_command('\n', "OK");
 
   // Even one byte beyond the maximum causes the entire command to be discarded.
   command_reader_reset();
   for (size_t i = 0; i < COMMAND_READER_BUFFER_SIZE; i++) {
-    CHECK(command_reader_feed('Y') == NULL);
+    CHECK(
+        command_reader_feed('Y') == NULL, "Overflow must not produce a command"
+    );
   }
-  CHECK(command_reader_feed('\n') == NULL);
-  CHECK(command_reader_feed('\n') == NULL);
+  CHECK(
+      command_reader_feed('\n') == NULL, "Overflowed command must be discarded"
+  );
+  CHECK(command_reader_feed('\n') == NULL, "Empty terminator must be ignored");
   feed_partial("RECOVERED");
   expect_command('\r', "RECOVERED");
 }
@@ -88,13 +87,18 @@ static void test_reset(void) {
   // Reset discards a partial command.
   feed_partial("OLD");
   command_reader_reset();
-  CHECK(command_reader_feed('\n') == NULL);
+  CHECK(
+      command_reader_feed('\n') == NULL,
+      "Reset must discard the partial command"
+  );
   feed_partial("NEW");
   expect_command('\n', "NEW");
 
   // Reset also clears an active overflow state.
   for (size_t i = 0; i < COMMAND_READER_BUFFER_SIZE; i++) {
-    CHECK(command_reader_feed('Z') == NULL);
+    CHECK(
+        command_reader_feed('Z') == NULL, "Overflow must not produce a command"
+    );
   }
   command_reader_reset();
   feed_partial("RESET");
@@ -102,7 +106,7 @@ static void test_reset(void) {
 }
 
 int main(int argc, char **argv) {
-  CHECK(argc == 2);
+  CHECK(argc == 2, "Expected a test case name");
   if (strcmp(argv[1], "valid") == 0) {
     test_valid();
   } else if (strcmp(argv[1], "empty") == 0) {

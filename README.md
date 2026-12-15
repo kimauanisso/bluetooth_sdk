@@ -1,8 +1,11 @@
 # bt_kmn
 
-A small C library for Raspberry Pi Pico projects that receives commands over
-UART from a serial Bluetooth module and dispatches them to application handlers.
-The Bluetooth connection itself is managed by the external module.
+A small C library for Raspberry Pi Pico projects that receives Bluetooth
+commands and dispatches them to application handlers. It supports external
+serial Bluetooth modules via UART and Bluetooth Classic on the Pico W.
+
+For setup, command types, transport details, and troubleshooting, see the
+[wiki](https://github.com/kimauanisso/bluetooth_sdk/wiki).
 
 ## Integration
 
@@ -14,17 +17,7 @@ add_subdirectory(bluetooth_sdk)
 target_link_libraries(my_firmware PRIVATE bt_kmn)
 ```
 
-The consuming project chooses and initializes the Pico SDK; this library does
-not provide its own copy.
-
-For `PICO_BOARD=pico_w`, a default BTstack configuration is provided in
-`include/bt_kmn/btstack_config.h`. To use your own, set
-`BT_KMN_BTSTACK_CONFIG_DIR` to a directory containing `btstack_config.h` before
-adding the library, or pass it as a CMake cache option:
-
-```bash
-cmake -S . -B build -DBT_KMN_BTSTACK_CONFIG_DIR=/path/to/config
-```
+The consuming project chooses and initializes the Pico SDK.
 
 ## Basic usage
 
@@ -55,66 +48,18 @@ int main(void) {
 }
 ```
 
-Send `PING\n` through the Bluetooth module to invoke the handler.
-`bt_kmn_uart_send()` writes to the configured UART, and
-`bt_kmn_uart_at_command()` sends an AT command followed by `\r\n`. AT command
-syntax and setup mode depend on the module.
+Send `PING\n` through the Bluetooth module to invoke the handler. This example
+uses UART; see the [wiki's command guide](https://github.com/kimauanisso/bluetooth_sdk/wiki/Commands-and-protocol)
+for typed parameters and protocol details.
 
-## Command format
+## Examples
 
-- `COMMAND\n`: command without parameters, registered with `BT_COMMAND_VOID`.
-- `COMMAND=value\n`: command with a typed parameter.
-- `\n`, `\r`, and `\0` terminate a message. Command names are case-sensitive.
+- [UART with an external module](examples/uart/)
+- [Pico W Bluetooth Classic](examples/picow_classic/)
 
-The parser splits on the first `=` and preserves additional `=` characters in
-the parameter. An empty string parameter is accepted by string handlers;
-missing parameters are rejected for typed commands.
-
-Reception accumulates available bytes without waiting for the rest of a message.
-The receive buffer accepts up to 127 characters; longer messages are discarded.
-Handlers run synchronously during `bt_kmn_uart_poll()` and, like message
-transmission, may block.
-
-The Bluetooth connection also receives `[BT]` messages when dispatch starts and
-when a handler returns successfully. Invalid commands or parameters produce an
-`[ERROR]` message instead of a completion message.
-
-## Command registration
-
-The `BT_COMMAND_VOID`, `BT_COMMAND_INT`, `BT_COMMAND_FLOAT`, `BT_COMMAND_BOOL`,
-and `BT_COMMAND_STRING` macros declare static entries in the `BT_COMMANDS`
-linker section. Commands can be declared in different application modules; the
-linker gathers their entries into a single table. Dispatch searches that table
-linearly at runtime, without dynamic allocation.
-
-The command name is the macro argument as written. Handler signatures match
-their registered parameter type. String parameters point into the receive
-buffer and must be copied if needed after the handler returns.
-
-Command source files must be included in the firmware build. If commands are
-packaged in a static library, the linker may not extract object files containing
-only registrations unless they are explicitly included. Registration relies on
-GCC-compatible section attributes and linker-generated section boundary symbols.
-
-## Example
-
-The standalone example receives `LED_ON` and `LED_OFF` commands:
-
-- `examples/uart/main.c` initializes the LED and UART and reads commands.
-- `examples/uart/led_commands.c` registers the LED handlers in a separate module.
-- `examples/uart/CMakeLists.txt` configures the example and includes the library.
-
-Build it with a local Pico SDK and the required toolchain:
-
-```bash
-cmake -S examples/uart -B build/example -DPICO_SDK_PATH=/path/to/pico-sdk
-cmake --build build/example
-```
-
-Flash `build/example/bt_kmn_example.uf2`, connect a compatible serial Bluetooth
-module to UART0 (TX GPIO 12, RX GPIO 13, 9600 baud), and send `LED_ON\n` or
-`LED_OFF\n`. Cross the module's TX/RX connections with the Pico's RX/TX and
-check the module's voltage requirements.
+See the [installation guide](https://github.com/kimauanisso/bluetooth_sdk/wiki/Installation-and-build)
+for build instructions and the [wiki](https://github.com/kimauanisso/bluetooth_sdk/wiki)
+for transport configuration and limitations.
 
 ## Development
 
@@ -125,9 +70,6 @@ Run the host tests and check or apply formatting:
 ./scripts/check-formatting.sh
 ./scripts/fix-formatting.sh
 ```
-
-The formatting scripts require `clang-format` and include tracked and untracked
-C/C++ files, excluding ignored files.
 
 ## License
 

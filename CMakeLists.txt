@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.13)
 
 add_library(bt_kmn STATIC
-    src/commands.c
+    src/command_dispatcher.c
     src/bluetooth.c
 )
 

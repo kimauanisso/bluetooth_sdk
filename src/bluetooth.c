@@ -1,5 +1,5 @@
 #include "bt_kmn/bluetooth.h"
-#include "bt_kmn/commands.h"
+#include "command_dispatcher.h"
 
 #include "hardware/gpio.h"
 #include "hardware/uart.h"

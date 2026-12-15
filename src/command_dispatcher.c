@@ -1,3 +1,4 @@
+#include "command_dispatcher.h"
 #include "bt_kmn/commands.h"
 #include <stdio.h>
 #include <string.h>
@@ -7,12 +8,12 @@ extern const bt_command_t __stop_BT_COMMANDS[];
 
 #define COMMAND_DELIMITER "="
 
-void parse_command(char *bt_input, char **bt_command, char **bt_params) {
+static void parse_command(char *bt_input, char **bt_command, char **bt_params) {
   *bt_command = strtok(bt_input, COMMAND_DELIMITER);
   *bt_params = strtok(NULL, COMMAND_DELIMITER);
 }
 
-bt_command_handler_t get_command(const char *command) {
+static bt_command_handler_t get_command(const char *command) {
   const bt_command_t *cmd = __start_BT_COMMANDS;
   while (cmd < __stop_BT_COMMANDS) {
     if (strcmp(cmd->command, command) == 0) {

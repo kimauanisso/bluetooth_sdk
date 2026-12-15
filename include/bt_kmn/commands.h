@@ -28,8 +28,6 @@ typedef struct bt_command {
   void command_name(const char *params)
 // clang-format on
 
-void bt_run_command(char bt_input[]);
-
 #ifdef __cplusplus
 }
 #endif

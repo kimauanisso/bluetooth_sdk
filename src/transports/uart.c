@@ -19,6 +19,7 @@ void bt_kmn_uart_setup(const bt_kmn_uart_config_t config) {
   gpio_set_function(_config.tx_pin, GPIO_FUNC_UART);
 
   uart_init(_config.uart, _config.baudrate);
+  bt_set_log_callback(bt_kmn_uart_send);
 }
 
 void bt_kmn_uart_at_command(const char *command) {

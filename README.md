@@ -21,15 +21,14 @@ not provide its own copy.
 
 ```c
 #include "pico/stdlib.h"
-#include "bt_kmn/bluetooth.h"
+#include "bt_kmn/uart.h"
 #include "bt_kmn/commands.h"
 
-static void ping(const char *params) {
-    (void)params;
-    bluetooth_send_message("PONG\n");
+static void ping(void) {
+    bt_kmn_uart_send("PONG\n");
 }
 
-BT_COMMAND(PING, ping)
+BT_COMMAND_VOID(PING, ping)
 
 int main(void) {
     bluetooth_config_t config = {
@@ -39,31 +38,32 @@ int main(void) {
         .tx_pin = 12,
     };
 
-    bluetooth_setup(config);
+    bt_kmn_uart_setup(config);
 
     while (true) {
-        bluetooth_read_message();
+        bt_kmn_uart_poll();
     }
 }
 ```
 
 Send `PING\n` through the Bluetooth module to invoke the handler.
-`bluetooth_send_message()` writes to the configured UART, and
-`bluetooth_at_command()` sends an AT command followed by `\r\n`. AT command
+`bt_kmn_uart_send()` writes to the configured UART, and
+`bt_kmn_uart_at_command()` sends an AT command followed by `\r\n`. AT command
 syntax and setup mode depend on the module.
 
 ## Command format
 
-- `COMMAND\n`: command without parameters; the handler receives `NULL`.
-- `COMMAND=value\n`: command with a parameter string.
+- `COMMAND\n`: command without parameters, registered with `BT_COMMAND_VOID`.
+- `COMMAND=value\n`: command with a typed parameter.
 - `\n`, `\r`, and `\0` terminate a message. Command names are case-sensitive.
 
-The parser splits on `=` using `strtok()`: additional `=` characters are not
-preserved in the parameter string, and empty parameters are treated as absent.
+The parser splits on the first `=` and preserves additional `=` characters in
+the parameter. An empty string parameter is accepted by string handlers;
+missing parameters are rejected for typed commands.
 
 Reception accumulates available bytes without waiting for the rest of a message.
 The receive buffer accepts up to 127 characters; longer messages are discarded.
-Handlers run synchronously during `bluetooth_read_message()` and, like message
+Handlers run synchronously during `bt_kmn_uart_poll()` and, like message
 transmission, may block.
 
 The Bluetooth connection also receives `[BT]` messages when dispatch starts and
@@ -72,14 +72,15 @@ when a handler returns successfully. Invalid commands or parameters produce an
 
 ## Command registration
 
-`BT_COMMAND(name, handler)` declares a static entry in the `BT_COMMANDS`
+The `BT_COMMAND_VOID`, `BT_COMMAND_INT`, `BT_COMMAND_FLOAT`, `BT_COMMAND_BOOL`,
+and `BT_COMMAND_STRING` macros declare static entries in the `BT_COMMANDS`
 linker section. Commands can be declared in different application modules; the
 linker gathers their entries into a single table. Dispatch searches that table
 linearly at runtime, without dynamic allocation.
 
-The command name is the macro argument as written. Handlers have the signature
-`void handler(const char *params)`. The parameter points into the receive buffer
-and must be copied if it is needed after the handler returns.
+The command name is the macro argument as written. Handler signatures match
+their registered parameter type. String parameters point into the receive
+buffer and must be copied if needed after the handler returns.
 
 Command source files must be included in the firmware build. If commands are
 packaged in a static library, the linker may not extract object files containing
@@ -90,14 +91,14 @@ GCC-compatible section attributes and linker-generated section boundary symbols.
 
 The standalone example receives `LED_ON` and `LED_OFF` commands:
 
-- `examples/main.c` initializes the LED and UART and reads commands.
-- `examples/led_commands.c` registers the LED handlers in a separate module.
-- `examples/CMakeLists.txt` configures the example and includes the library.
+- `examples/uart/main.c` initializes the LED and UART and reads commands.
+- `examples/uart/led_commands.c` registers the LED handlers in a separate module.
+- `examples/uart/CMakeLists.txt` configures the example and includes the library.
 
 Build it with a local Pico SDK and the required toolchain:
 
 ```bash
-cmake -S examples -B build/example -DPICO_SDK_PATH=/path/to/pico-sdk
+cmake -S examples/uart -B build/example -DPICO_SDK_PATH=/path/to/pico-sdk
 cmake --build build/example
 ```
 

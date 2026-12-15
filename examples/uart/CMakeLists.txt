@@ -17,7 +17,7 @@ set(CMAKE_CXX_STANDARD 17)
 
 pico_sdk_init()
 
-add_subdirectory(.. bt_kmn)
+add_subdirectory(../.. bt_kmn)
 
 add_executable(bt_kmn_example
     main.c

@@ -102,6 +102,19 @@ module to UART0 (TX GPIO 12, RX GPIO 13, 9600 baud), and send `LED_ON\n` or
 `LED_OFF\n`. Cross the module's TX/RX connections with the Pico's RX/TX and
 check the module's voltage requirements.
 
+## Development
+
+Run the host tests and check or apply formatting:
+
+```bash
+./scripts/run-tests.sh
+./scripts/check-formatting.sh
+./scripts/fix-formatting.sh
+```
+
+The formatting scripts require `clang-format` and include tracked and untracked
+C/C++ files, excluding ignored files.
+
 ## License
 
 [MIT](LICENSE)

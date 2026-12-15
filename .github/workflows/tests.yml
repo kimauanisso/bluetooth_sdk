@@ -1,4 +1,4 @@
-name: Host tests
+name: 🧪 Tests
 
 on:
   push:
@@ -8,10 +8,7 @@ jobs:
   test:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - name: Configure
-        run: cmake -S tests -B build/tests
-      - name: Build
-        run: cmake --build build/tests
-      - name: Test
-        run: ctest --test-dir build/tests --output-on-failure
+      - name: 📥 Clone repository
+        uses: actions/checkout@v4
+      - name: 🧪 Build and run tests
+        run: bash ./scripts/run-tests.sh

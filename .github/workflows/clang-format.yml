@@ -1,4 +1,4 @@
-name: Clang Format Check
+name: 🎨 Clang Format Check
 
 on:
   pull_request:
@@ -8,23 +8,23 @@ on:
       - "**/*.c"
       - ".clang-format"
       - ".github/workflows/clang-format.yml"
+      - "scripts/check-formatting.sh"
   workflow_dispatch:
 
 jobs:
   check-formatting:
-    name: Check clang-format
+    name: 🎨 Check formatting
     runs-on: ubuntu-latest
 
     steps:
-      - name: Clone Repo
+      - name: 📥 Clone repository
         uses: actions/checkout@v3
 
-      - name: Install clang-format
+      - name: 🔧 Install clang-format
         run: |
           sudo apt-get update
           sudo apt-get install -y clang-format
 
-      - name: Check file formatting
+      - name: ✅ Check file formatting
         run: |
-          git ls-files -z -- '*.c' '*.h' '*.cpp' '*.hpp' |
-            xargs -0 -r clang-format --dry-run --Werror
+          bash ./scripts/check-formatting.sh

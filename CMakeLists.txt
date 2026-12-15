@@ -12,5 +12,4 @@ target_include_directories(bt_kmn PUBLIC
 target_link_libraries(bt_kmn PUBLIC
     pico_stdlib
     hardware_uart
-    hardware_irq
 )

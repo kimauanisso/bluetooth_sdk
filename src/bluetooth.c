@@ -2,7 +2,6 @@
 #include "bt_kmn/commands.h"
 
 #include "hardware/gpio.h"
-#include "hardware/irq.h"
 #include "hardware/uart.h"
 #include "stdbool.h"
 
@@ -19,12 +18,6 @@ void Bluetooth_Setup(const BluetoothConfig config) {
   gpio_set_function(_config.tx_pin, GPIO_FUNC_UART);
 
   uart_init(_config.uart, _config.baudrate);
-}
-
-void Bluetooth_InterruptInit(irq_handler_t handler) {
-  const int irq = _config.uart == uart0 ? UART0_IRQ : UART1_IRQ;
-  irq_set_exclusive_handler(irq, handler);
-  irq_set_enabled(irq, true);
 }
 
 void Bluetooth_AtCommand(const char *command) {

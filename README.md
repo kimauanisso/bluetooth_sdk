@@ -40,7 +40,7 @@ static void ping(void) {
 BT_COMMAND_VOID(PING, ping)
 
 int main(void) {
-    bluetooth_config_t config = {
+    bt_kmn_uart_config_t config = {
         .uart = uart0,
         .baudrate = 9600,
         .rx_pin = 13,

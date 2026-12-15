@@ -4,7 +4,7 @@
 
 #include "bt_kmn/uart.h"
 
-bluetooth_config_t btConfig = {
+bt_kmn_uart_config_t btConfig = {
     .baudrate = 9600, .rx_pin = 13, .tx_pin = 12, .uart = uart0
 };
 

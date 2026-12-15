@@ -1,33 +1,45 @@
 #pragma once
+#include <stdbool.h>
 
-#ifdef __cplusplus
-extern "C" {
-#endif
+typedef enum {
+  BT_PARAM_NONE,
+  BT_PARAM_INT,
+  BT_PARAM_FLOAT,
+  BT_PARAM_BOOL,
+  BT_PARAM_STRING,
+} bt_param_type_t;
 
-typedef void (*bt_command_handler_t)(const char *params);
+typedef union {
+  void (*none)(void);
+  void (*string)(const char *val);
+  void (*integer)(int val);
+  void (*floating)(float val);
+  void (*boolean)(bool val);
+} bt_command_handler_t;
 
 typedef struct bt_command {
-  char *command;
-  bt_command_handler_t method;
+  char *id;
+  bt_param_type_t type;
+  bt_command_handler_t handler;
 } bt_command_t;
 
 #define CONCAT(a, b) a##b
 
 // clang-format off
-#define BT_COMMAND(command_name, command_method)                  \
-  __attribute__((used))                                           \
-  __attribute__((section("BT_COMMANDS")))                         \
-  static const bt_command_t CONCAT(__bt_command_, command_name) = { \
-      .command = #command_name,                                   \
-      .method = command_method                                    \
+#define BT_COMMAND_REGISTER(command_id, command_handler, param_type, member)\
+  __attribute__((used))                                                       \
+  __attribute__((section("BT_COMMANDS")))                                     \
+  static const bt_command_t CONCAT(__bt_command_, command_id) = {           \
+      .id= #command_id,                                               \
+      .type = param_type,                                                     \
+      .handler = { .member = command_handler }                                 \
   };
 
-#define BT_COMMAND_DEFINE(command_name)                           \
-  static void command_name(const char *params);                   \
-  BT_COMMAND(command_name, command_name);                         \
-  void command_name(const char *params)
-// clang-format on
+#define BT_COMMAND_VOID(name, handler)   BT_COMMAND_REGISTER(name, handler, BT_PARAM_NONE, none)
+#define BT_COMMAND_INT(name, handler)    BT_COMMAND_REGISTER(name, handler, BT_PARAM_INT, integer)
+#define BT_COMMAND_FLOAT(name, handler)  BT_COMMAND_REGISTER(name, handler, BT_PARAM_FLOAT, floating)
+#define BT_COMMAND_BOOL(name, handler)   BT_COMMAND_REGISTER(name, handler, BT_PARAM_BOOL, boolean)
+#define BT_COMMAND_STRING(name, handler) BT_COMMAND_REGISTER(name, handler, BT_PARAM_STRING, string)
 
-#ifdef __cplusplus
-}
-#endif
+#define BT_COMMAND(name, handler) BT_COMMAND_STRING(name, handler)
+// clang-format on

@@ -4,11 +4,9 @@
 #include "hardware/gpio.h"
 #include "hardware/irq.h"
 #include "hardware/uart.h"
-#include "pico/time.h"
 #include "stdbool.h"
 
 #define MAX_COMMAND_SIZE 128
-char bt_buffer[MAX_COMMAND_SIZE];
 
 static BluetoothConfig _config;
 
@@ -38,24 +36,53 @@ void Bluetooth_SendMessage(const char *message) {
   uart_puts(_config.uart, message);
 }
 
-void Bluetooth_ReadMessage() {
-  int count = 0;
-  if (uart_is_readable(_config.uart)) {
-    while (count < MAX_COMMAND_SIZE - 1) {
-      uint8_t ch = uart_getc(_config.uart);
-      if (ch == '\0' || ch == '\r' || ch == '\n')
-        break;
-      bt_buffer[count++] = ch;
-      if (count > MAX_COMMAND_SIZE) {
-        Bluetooth_SendMessage("Max command length reached\n");
-        return;
-      }
+typedef struct {
+  int length;
+  bool finished;
+  bool overflow;
+  char buffer[MAX_COMMAND_SIZE];
+} command_ctx_t;
+
+command_ctx_t ctx = {.length = 0, .overflow = false, .finished = false};
+
+static void reset_ctx() {
+  ctx.length = 0;
+  ctx.overflow = false;
+  ctx.finished = false;
+}
+
+static void parse_incomming_byte() {
+  uint8_t ch = uart_getc(_config.uart);
+
+  // Validate command ending
+  bool isCommandEnd = ch == '\0' || ch == '\r' || ch == '\n';
+  if (isCommandEnd) {
+    if (ctx.overflow) {
+      reset_ctx();
+    } else if (ctx.length > 0) {
+      ctx.buffer[ctx.length++] = '\0';
+      ctx.finished = true;
     }
-  }
-  if (count == 0) {
     return;
   }
-  bt_buffer[count] = '\0';
-  Bluetooth_SendMessage("Running command...\n");
-  __run_command(bt_buffer);
+
+  // Consume bytes on overflow until command end
+  if (ctx.length >= MAX_COMMAND_SIZE - 1) {
+    ctx.overflow = true;
+    return;
+  }
+
+  ctx.buffer[ctx.length++] = ch;
+}
+
+void Bluetooth_ReadMessage() {
+  while (uart_is_readable(_config.uart)) {
+    parse_incomming_byte();
+
+    if (ctx.finished) {
+      Bluetooth_SendMessage("Running command...\n");
+      __run_command(ctx.buffer);
+      reset_ctx();
+    }
+  }
 }
